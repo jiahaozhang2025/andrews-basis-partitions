@@ -8,6 +8,7 @@ authors:
   - family-names: Zhang
     given-names: Jiahao
 version: "1.0"
+date-released: "2026-12-30"
 license:
   - MIT
   - CC-BY-4.0
@@ -17,7 +18,9 @@ identifiers:
   - type: doi
     value: 10.5281/zenodo.25770282
     description: "Zenodo, version 1.0"
-# To add once the Zenodo record is published: date-released, and the all-versions DOI under identifiers.
+  - type: doi
+    value: 10.5281/zenodo.25770281
+    description: "Zenodo, all versions (resolves to the latest)"
 keywords:
   - integer partitions
   - basis partitions

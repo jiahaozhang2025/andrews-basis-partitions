@@ -75,4 +75,5 @@ Foundation.
 ## Citation
 
 See `CITATION.cff`. Version 1.0 is archived on Zenodo with DOI
-[10.5281/zenodo.25770282](https://doi.org/10.5281/zenodo.25770282).
+[10.5281/zenodo.25770282](https://doi.org/10.5281/zenodo.25770282); the DOI
+[10.5281/zenodo.25770281](https://doi.org/10.5281/zenodo.25770281) always resolves to the latest version.
