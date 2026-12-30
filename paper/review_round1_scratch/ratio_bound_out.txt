@@ -1,0 +1,1 @@
+log(9/8) = 0.117783 ; bounds give ratio >= 9/8 from n = 10096 ; gap(1e4) = 0.0761969

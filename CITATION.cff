@@ -1,0 +1,36 @@
+cff-version: 1.2.0
+message: "If you use these programs or data, please cite the paper (preferred-citation) and this repository."
+type: software
+title: >-
+  Programs and data for "A proof of Andrews' conjecture on basis partitions and partitions with no part
+  divisible by 3"
+authors:
+  - family-names: Zhang
+    given-names: Jiahao
+version: "1.0"
+license:
+  - MIT
+  - CC-BY-4.0
+repository-code: "https://github.com/jiahaozhang2025/andrews-basis-partitions"
+doi: 10.5281/zenodo.25770282
+identifiers:
+  - type: doi
+    value: 10.5281/zenodo.25770282
+    description: "Zenodo, version 1.0"
+# To add once the Zenodo record is published: date-released, and the all-versions DOI under identifiers.
+keywords:
+  - integer partitions
+  - basis partitions
+  - partition inequalities
+  - Andrews' conjecture
+  - formal verification
+  - Lean
+# To add once the paper is on HAL: in preferred-citation, its HAL identifier and URL.
+preferred-citation:
+  type: article
+  title: >-
+    A proof of Andrews' conjecture on basis partitions and partitions with no part divisible by 3
+  authors:
+    - family-names: Zhang
+      given-names: Jiahao
+  year: 2026

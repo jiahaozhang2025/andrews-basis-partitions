@@ -1,0 +1,16 @@
+exact p3: 6.4s, exact B: 84.5s
+mod-p cross-check methods: 128.3s
+N = 100000
+exact computation (python-flint big integers) vs independent mod-2147483629 computation:
+  p3 mismatches: 0  []
+  B  mismatches: 0  []
+OEIS b-file comparison (entries with n <= N):
+  A000726 (p3): 5001 compared, 0 mismatches []
+  A066447 (B):  10001 compared, 0 mismatches []
+  A350636 (p3-B): 10001 compared, 0 mismatches []
+n = 0..3: (n, p3, B) = [(0, 1, 1), (1, 1, 1), (2, 2, 2), (3, 2, 2)]
+n in [4, N] with p3(n) <= B(n): 0  []
+min over 4<=n<=N of p3(n) - B(n): (1, 4)
+digits of p3(N), B(N): 284, 266
+p3(N) mod 1e9+7 = 444146424, B(N) mod 1e9+7 = 993395128
+total time 219.6s

@@ -1,0 +1,758 @@
+% Build: pdflatex -interaction=nonstopmode --disable-installer paper.tex (twice).
+% Numbers: python -P check_numbers.py recomputes every constant quoted below.
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={A proof of Andrews' conjecture on basis partitions and partitions with no part divisible by 3},
+  pdfauthor={Jiahao Zhang}}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem*{conjecture*}{Conjecture}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+% Equations share the theorem counter, so that numbers do not collide.
+\makeatletter\let\c@equation\c@theorem\makeatother
+\renewcommand{\theequation}{\thesection.\arabic{equation}}
+
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\pthree}{p_3}
+\newcommand{\psib}{\bar\psi}
+\newcommand{\Li}{\operatorname{Li}_2}
+\newcommand{\lean}[1]{\texttt{#1}}
+\emergencystretch=3em
+
+\title{A proof of Andrews' conjecture on basis partitions\\ and partitions with no part divisible by 3}
+\author{Jiahao Zhang\\ \normalsize\texttt{jiahaozhang@g.harvard.edu}}
+% No affiliation, by the author's choice; only a contact e-mail address.
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Let $\pthree(n)$ be the number of partitions of $n$ with no part divisible by $3$, and $B(n)$ the number of basis
+partitions of $n$. In 2021 Andrews showed that $p_4(n)\ge B(n)\ge p_2(n)$ and conjectured that $\pthree(n)\ge B(n)$
+for all $n$, with strict inequality for $n>3$. We prove this conjecture. For $n<10^4$ the inequality is checked by
+exact computation. For $n\ge 10^4$ it follows from two explicit bounds, $\pthree(n)\ge e^{2.06\sqrt n}/403$ and
+$B(n)\le (2.42+1.96\sqrt[4]{n})\,e^{1.9684\sqrt n}$. Both bounds are proved by elementary real analysis: the first
+by induction on a divisor-sum recurrence, the second from the generating function of basis partitions at a single
+point. The whole proof, including the computation for $n<10^4$, has been formalized in the Lean~4 proof assistant
+and checked by its kernel.
+\end{abstract}
+
+\noindent\textbf{MSC 2020:} 11P81, 05A17, 05A20, 68V15.\quad
+\textbf{Keywords:} partitions, basis partitions, partition inequalities, Andrews' conjecture, formal verification,
+Lean.
+
+\section{Introduction}\label{sec:intro}
+
+\subsection{The conjecture}
+Basis partitions were introduced by Gupta \cite{gupta}. The \emph{successive ranks} of a partition $\pi$ with Durfee square of
+side $d$ are $r_k=\pi_k-\pi'_k$ for $1\le k\le d$, where $\pi'$ is the conjugate partition, and a partition is a
+\emph{basis partition} if no partition with the same vector of successive ranks has smaller size
+(Definition~\ref{def:basis}). Let $B(n)$ be the number of basis partitions of $n$ (OEIS A066447 \cite{oeisB}).
+Nolan, Savage and Wilf \cite{nsw} found the generating function of the basis partitions whose Durfee square has
+side $d$; summed over $d$, it gives
+\begin{equation}\label{eq:G}
+  \sum_{n\ge0}B(n)q^n=\sum_{d\ge0}q^{d^2}\prod_{k=1}^{d}\frac{1+q^k}{1-q^k}.
+\end{equation}
+
+Let $p_k(n)$ be the number of partitions of $n$ with no part divisible by $k$; thus $p_2(n)$ counts partitions into
+odd parts, and $\pthree(n)$ (OEIS A000726 \cite{oeisP3}) counts the $3$-regular partitions of $n$. In a paper on
+two-color partitions, Andrews \cite{andrews2021} introduced families $L_d(n)$ of two-color partitions with
+difference conditions and proved $L_1(n)=p_4(n)$, $L_2(n)=B(n)$ and $L_3(n)=p_2(n)$. (The identity for $L_2$ was
+first proved in \cite{andrews2015} in the language of overpartitions.) Since $L_1(n)\ge L_2(n)\ge L_3(n)$ directly
+from the definitions, this gives
+\[
+  p_4(n)\ \ge\ B(n)\ \ge\ p_2(n)\qquad(n\ge0).
+\]
+Andrews then asked whether there is an inequality relating $B(n)$ and $\pthree(n)$, noted that
+\[
+  \sum_{n\ge0}\bigl(\pthree(n)-B(n)\bigr)q^n=q^4+q^5+q^6+q^7+3q^8+3q^9+6q^{10}+\cdots,
+\]
+and made the following conjecture \cite[\S6, p.~80]{andrews2021}.
+
+\begin{conjecture*}[Andrews]
+$\pthree(n)\ge B(n)$ for all $n\ge0$, with strict inequality if $n>3$.
+\end{conjecture*}
+
+The difference $\pthree(n)-B(n)$ is OEIS A350636 \cite{oeisDiff}, where the conjecture is recorded. We prove it.
+
+\begin{theorem}\label{thm:main}
+For every $n\ge0$ we have $\pthree(n)\ge B(n)$. Equality holds exactly for $0\le n\le 3$, where
+$\pthree(n)=B(n)=1,1,2,2$.
+\end{theorem}
+
+The margin is small for small $n$: $\pthree(n)-B(n)=1$ for $4\le n\le 7$, and among all $n\ge4$ the ratio
+$\pthree(n)/B(n)$ is smallest at $n=7$, where it equals $9/8$. (For $n\le10^5$ this is an exact computation; for
+$n\ge10^5$ the bounds of Section~\ref{sec:proof} give $\pthree(n)/B(n)>e^{19}$.) After small oscillations for
+$n\le15$, the ratio grows roughly like $e^{0.126\sqrt n}$: at $n=9999$ it is about $e^{12.47}$.
+
+\subsection{Method}
+The two sequences grow at nearly the same rate. It is well known that
+$\log\pthree(n)\sim\frac{2\pi}{3}\sqrt n=2.0944\ldots\sqrt n$ (for instance by Meinardus' theorem
+\cite[Thm.~6.2]{andrewsbook}).
+For $B(n)$, the OEIS entry A066447 records the asymptotic formula $B(n)\sim c\,K^{\sqrt n}/n^{3/4}$ with
+$K=7.15787\ldots$ (A376841 \cite{oeisK}) and $\log K=1.96821\ldots$, due to V.~Kotesovec and stated there
+without proof. (The OEIS writes $d$ for $K$.) So the conjecture is plausible for large
+$n$, but the exponents differ only by about $0.126$, and a proof needs explicit bounds that are effective from a
+moderate threshold. We prove the following two bounds.
+
+\begin{theorem}[lower bound for $\pthree$]\label{thm:lower}
+For every $n\ge0$,
+\[
+  e^{a\sqrt n}\le 403\,\pthree(n),\qquad a=\tfrac{103}{50}=2.06 .
+\]
+\end{theorem}
+
+\begin{theorem}[upper bound for $B$]\label{thm:upper}
+Let $\psib=\frac{4843}{5000}$ and $\beta=\frac{1707}{707}$ (so $\beta=2.4144\ldots$). For every $n\ge0$ and every $0<t\le1$,
+\[
+  B(n)\le e^{nt+\psib/t}\Bigl(\beta+\sqrt{\tfrac{6\pi}{5t}}\Bigr).
+\]
+\end{theorem}
+
+Taking $t$ proportional to $1/\sqrt n$ gives the following bound, whose exponent is less than $a=2.06$.
+
+\begin{corollary}\label{cor:upper}
+For every $n\ge0$: $\ B(n)\le\bigl(2.42+1.96\,n^{1/4}\bigr)\,e^{1.9684\sqrt n}$.
+\end{corollary}
+
+\begin{proof}
+For $n=0$ this holds because $B(0)=1$. For $n\ge1$ apply Theorem~\ref{thm:upper} with $t=\frac{123}{125}n^{-1/2}\le1$.
+Then $nt+\psib/t=\kappa\sqrt n$ with $\kappa=\frac{242107}{123000}=1.968349\ldots$ (see Section~\ref{sec:proof}),
+$\beta<2.42$, and $\sqrt{6\pi/(5t)}=\sqrt{50\pi/41}\,n^{1/4}$ with $\sqrt{50\pi/41}=1.95734\ldots$.
+\end{proof}
+
+Comparing the bounds of Theorems~\ref{thm:lower} and~\ref{thm:upper} proves Theorem~\ref{thm:main} for $n\ge10^4$
+(Section~\ref{sec:proof}); for $n<10^4$ we compute $\pthree(n)$ and $B(n)$ exactly
+(Section~\ref{sec:computations}). The same computation supplies the base cases $m<10^4$ of the induction
+that proves Theorem~\ref{thm:lower}.
+
+Both bounds are elementary. Theorem~\ref{thm:lower} is proved by strong induction on the recurrence
+\[
+  n\,\pthree(n)=\sum_{k=1}^{n}\sigma_3(k)\,\pthree(n-k),\qquad \sigma_3(k)=\sum_{d\mid k,\ 3\nmid d}d,
+\]
+where the induction step reduces to estimates for Lambert-type sums $\sum_{d}d^{j}e^{-ud}$. Theorem~\ref{thm:upper}
+evaluates the generating function \eqref{eq:G} at $q=e^{-t}$, compares the logarithm of each term with an integral,
+and bounds the resulting sum over $d$ by a Gaussian. Neither proof uses the circle method or the modularity of
+$\eta(3\tau)/\eta(\tau)$; the only analytic inputs are power series, the mean value theorem, $\zeta(2)=\pi^2/6$
+and the Gaussian integral. The constant $\psib$ is close to optimal for this method: the exponent $2\sqrt{\psib}$
+exceeds Kotesovec's constant $\log K$ by only $1.4\cdot10^{-4}$ (Remark~\ref{rem:sharp}).
+
+\subsection{Formal verification}
+The complete proof has been formalized in the Lean~4 proof assistant \cite{lean4} with the Mathlib library
+\cite{mathlib}, in the open repository \lean{cslib-frontier} \cite{repo}. The formal statement of Andrews'
+conjecture uses Mathlib's definition of partitions with restricted parts for $\pthree(n)$ and a definition of basis
+partitions through successive ranks for $B(n)$; it does not assume the generating function \eqref{eq:G}, which is
+proved. The finite computations for $n<10^4$ are carried out inside the Lean kernel. The main theorem depends only
+on Lean's three standard axioms. Section~\ref{sec:lean} describes the formalization. Every lemma of this paper
+corresponds to a formal statement with the same constants; where the formal proof of a lemma takes a different
+route, we say so.
+
+\subsection{Related work}
+Andrews also proposed to prove his three identities bijectively \cite[\S6]{andrews2021}. Fu \cite{fu} gave
+bijective proofs and refinements of them, and Gu and Yu \cite{guyu} gave analytic proofs of Fu's refinements using
+linked partition ideals. Alladi \cite{alladi} studied the structure of basis partitions through their relation with
+Rogers--Ramanujan partitions. We know of no previous work on the conjectured inequality. A search on 9 December
+2026 of the papers citing \cite{andrews2021} (in MathSciNet, zbMATH and three other citation indexes), of arXiv
+and of the OEIS found none, and a shorter repeat on 29 December 2026 found nothing new.
+
+\subsection{Status of the claims and use of an AI system}\label{sec:status}
+Every theorem, proposition and lemma of this paper is proved here and is also checked, with the same constants, by
+the Lean formalization \cite{repo}, with two small exceptions. The equality $\pthree(n)=B(n)$ for $n\le3$ in
+Theorem~\ref{thm:main} is checked by a kernel computation in the repository's test file rather than stated as a
+theorem, and Corollary~\ref{cor:upper}, which is immediate from Theorem~\ref{thm:upper}, is not formalized. The
+numerical remarks (on the ratio $\pthree(n)/B(n)$, on the maximum of $\psi$ in Section~\ref{sec:upper}, in
+Remark~\ref{rem:sharp} and in Section~\ref{sec:remarks}) are computations and are not used in the proof. Constants
+quoted with decimals (such as $\Phi(s_0)=0.03227\ldots$) are replaced in the formal proof by rational bounds proved
+there. The companion script \lean{check\_numbers.py} \cite{code} recomputes every constant quoted in the paper.
+
+\paragraph{Use of an AI system.} The proofs, the Lean formalization, the programs and the text of this paper were
+developed with substantial assistance from the AI system Claude (Anthropic). The proofs were reviewed several
+times, each time by a new instance of the same AI system: first as notes, then in two referee-style readings of
+drafts of this paper, each of which recomputed the constants with its own programs; the reports of these two
+readings are in \cite{code}. The formalization was reviewed before it was merged into the repository \cite{repo},
+through three pull requests, by AI agents run by the repository's reviewers; one of them compared the formal
+statement with \cite{andrews2021}, a check that covered the statement and not the proof. None of these reviews is a
+verification by a human expert. Correctness rests on the Lean kernel's check of the formal proof, together with the
+agreement of the formal statement with Andrews' conjecture, which \S\ref{sec:lean} spells out. The author directed
+the project and is responsible for the content of the paper.
+
+\section{Basis partitions}\label{sec:basis}
+
+A partition $\pi=(\pi_1\ge\pi_2\ge\cdots)$ has conjugate $\pi'$, and its Durfee square has side
+$d=\max\{k:\pi_k\ge k\}$ ($d=0$ for the empty partition).
+
+\begin{definition}\label{def:basis}
+The \emph{rank vector} of $\pi$ is $(r_1,\dots,r_d)\in\Z^d$ with $r_k=\pi_k-\pi'_k$, where $d$ is the side of the
+Durfee square of $\pi$. A partition $\pi$ is a \emph{basis partition} if $|\pi|\le|\tau|$ for every partition
+$\tau$ with the same rank vector. Rank vectors of different lengths are different.
+\end{definition}
+
+This is the definition of \cite[\S1]{nsw}, which follows Gupta \cite{gupta}.
+The range $k\le d$ matters: if the ranks were taken up to the number of parts instead, there would be $3$ basis
+partitions of $3$ rather than $2$, and the counts would no longer match \eqref{eq:G}. Both statements of the next
+proposition are known: that each rank vector has exactly one basis partition is a theorem of Gupta \cite{gupta}
+(see also \cite[\S2]{nsw}), and \eqref{eq:G} is due to Nolan, Savage and Wilf, who give the generating function of
+the basis partitions with Durfee side $d$ \cite[\S2]{nsw}; summing it over $d$ gives \eqref{eq:G}.
+We include a short proof for completeness.
+
+\begin{proposition}\label{prop:G}
+Every $\rho\in\Z^d$ is the rank vector of exactly one basis partition. The basis partitions with Durfee side $d$ are
+in bijection with $\delta\in\Z^d$, and the partition corresponding to $\delta$ has size $d^2+\sum_{k=1}^{d}k|\delta_k|$.
+Consequently \eqref{eq:G} holds.
+\end{proposition}
+
+\begin{proof}
+A partition with Durfee side $d$ is determined by two partitions $\lambda,\mu$ with at most $d$ parts each:
+$\lambda_k=\pi_k-d$ and $\mu_k=\pi'_k-d$ for $k\le d$ (the parts to the right of and below the Durfee square).
+Conversely, every such pair arises exactly once, with $|\pi|=d^2+|\lambda|+|\mu|$ and $r_k=\lambda_k-\mu_k$: the
+partition built from $\lambda$ and $\mu$ has $\pi_d\ge d$, and its rows below the $d$-th lie in the first $d$
+columns, so $\pi_{d+1}\le d$ and its Durfee side is exactly $d$.
+
+Fix $\rho\in\Z^d$ and put $\lambda_{d+1}=\mu_{d+1}=0$. The partitions with rank vector $\rho$ are the pairs with
+$\lambda=\mu+\rho$; such a $\mu$ is admissible exactly when $\mu$ and $\mu+\rho$ are both non-increasing and
+nonnegative, that is, when
+\[
+  \mu_k-\mu_{k+1}\ge(\rho_{k+1}-\rho_k)^+\quad(1\le k<d),\qquad \mu_d\ge(-\rho_d)^+ .
+\]
+These are lower bounds of the form $\mu_k\ge\mu_{k+1}+c_k$, so there is a componentwise least admissible $\mu$,
+obtained by taking all of them with equality, and every admissible $\mu$ dominates it. Since
+$|\pi|=d^2+2|\mu|+\sum_k\rho_k$, the size is minimal exactly at this least $\mu$. Hence each $\rho$ has exactly one
+basis partition.
+
+Write $a_k=\lambda_k-\lambda_{k+1}\ge0$ and $b_k=\mu_k-\mu_{k+1}\ge0$, and put $\delta_k=\rho_k-\rho_{k+1}$ with
+$\rho_{d+1}=0$, so that $a_k-b_k=\delta_k$. The least $\mu$ has $b_k=(-\delta_k)^+$, that is, $\min(a_k,b_k)=0$
+and $a_k+b_k=|\delta_k|$. Since $|\lambda|=\sum_k k\,a_k$ and $|\mu|=\sum_k k\,b_k$, the basis partition of $\rho$
+has size $d^2+\sum_k k|\delta_k|$. The map $\rho\mapsto\delta$ is a bijection of $\Z^d$. For fixed $k$, the values
+$\delta_k\in\Z$ contribute $\sum_{\delta\in\Z}q^{k|\delta|}=(1+q^k)/(1-q^k)$, and summing over $d$ gives
+\eqref{eq:G}.
+\end{proof}
+
+\begin{remark}
+The formal proof (\lean{Nat.Partition.hasSum\_basisPartitions}) is organized around the vector $\delta$ directly:
+it constructs the Young diagram of the basis partition with Durfee side $d$ and rank differences $\delta$, shows
+that it has $d^2+\sum_k k|\delta_k|$ cells, and shows that every diagram with the same rank vector has at least as
+many cells.
+\end{remark}
+
+\section{One-variable inequalities}\label{sec:ineq}
+
+For $u>0$ put $y=e^{-u}$ and
+\[
+  \Lambda_1(u)=\sum_{d\ge1}d\,y^d=\frac{y}{(1-y)^2},\qquad
+  \Lambda_3(u)=\sum_{d\ge1}d^3y^d=\frac{y(1+4y+y^2)}{(1-y)^4}.
+\]
+With $\omega=\cosh u-1>0$ one has $(1-y)^2/y=2\omega$ and $(1+4y+y^2)/y=2\omega+6$, so
+\begin{equation}\label{eq:lambda-c}
+  \Lambda_1(u)=\frac1{2\omega},\qquad \Lambda_3(u)=\frac{\omega+3}{2\omega^2}.
+\end{equation}
+
+\begin{lemma}\label{lem:lambda1}
+For $u>0$: $\ \dfrac1{u^2}-\dfrac1{12}\le\Lambda_1(u)\le\dfrac1{u^2}$.
+\end{lemma}
+
+\begin{proof}
+The upper bound follows from $\omega\ge u^2/2$. For the lower bound we may assume $u^2<12$, since otherwise the left
+side is $\le0$. As $(2j)!\ge2\cdot12^{j-1}$ for $j\ge1$,
+\[
+  \omega=\sum_{j\ge1}\frac{u^{2j}}{(2j)!}\le\frac{u^2}{2}\sum_{j\ge1}\Bigl(\frac{u^2}{12}\Bigr)^{j-1}=\frac{6u^2}{12-u^2},
+\]
+so $\Lambda_1(u)=1/(2\omega)\ge(12-u^2)/(12u^2)=1/u^2-1/12$.
+\end{proof}
+
+\begin{lemma}\label{lem:lambda3}
+For $u>0$: $\ \Lambda_3(u)\le\dfrac6{u^4}+\dfrac1{120}$. If $u\ge16$, then $\Lambda_3(u)\le\dfrac6{u^4}$.
+\end{lemma}
+
+\begin{proof}
+Write $v=u/2$. Then $\Lambda_3(u)=(\cosh2v+2)/(8\sinh^4v)$ and $6/u^4=3/(8v^4)$, so after multiplying by
+$8v^4\sinh^4v>0$ the first claim reads
+\[
+  v^4(\cosh2v+2)\le3\sinh^4v+\tfrac1{15}v^4\sinh^4v .
+\]
+Expand both sides in powers of $v^2$. With $\sinh^4v=(\cosh4v-4\cosh2v+3)/8=\sum_{j\ge2}\eta_jv^{2j}$, where
+$\eta_j=(2^{4j}-2^{2j+2})/(8\,(2j)!)\ge0$, the coefficient of $v^{2k}$ is $\ell_k$ on the left, with $\ell_2=3$ and
+$\ell_k=4^{k-2}/(2k-4)!$ for $k\ge3$, and $3\eta_k+\eta_{k-2}/15$ on the right (with $\eta_j=0$ for $j<2$). For
+$k=2,3,4$ both coefficients equal $3$, $2$ and $2/3$; for $k=5$ the right one is $16/105>4/45=\ell_5$; and for
+$k\ge6$ the right one is at least $\eta_{k-2}/15=(16^{k-2}-4\cdot4^{k-2})/(120\,(2k-4)!)$, which is $\ge\ell_k$
+because $4^{k-2}\ge124$. So every coefficient of the difference is nonnegative.
+
+For $u\ge16$ we use \eqref{eq:lambda-c}. We have $\omega\ge u^8/8!\ge u^4$ because $u^4\ge16^4>8!$; in particular
+$\omega\ge3$. Hence $\Lambda_3(u)=(\omega+3)/(2\omega^2)\le 2\omega/(2\omega^2)=1/\omega\le1/u^4\le6/u^4$.
+\end{proof}
+
+The formal proof of the first part of Lemma~\ref{lem:lambda3} instead bounds $\omega$ below by the first four terms of
+its power series and checks the resulting polynomial inequality.
+
+\begin{lemma}\label{lem:coth}
+For $v>0$, let $g(v)=\dfrac{1+e^{-v}}{1-e^{-v}}=\coth\dfrac v2$. Then $g$ is decreasing, $g(v)\le\dfrac2v+\dfrac v6$,
+and
+\[
+  \log g(v)\le\log2-\log v+\frac{v^2}{12}.
+\]
+\end{lemma}
+
+\begin{proof}
+Monotonicity is clear. For $w>0$ the coefficient of $w^{2j+1}$ in $(1+w^2/3)\sinh w-w\cosh w$ is $0$ for $j=0$ and
+\[
+  \frac1{(2j+1)!}+\frac1{3\,(2j-1)!}-\frac1{(2j)!}=\frac{2j(2j-2)}{3\,(2j+1)!}\ge0
+\]
+for $j\ge1$, so $\coth w\le1/w+w/3$. Put $w=v/2$. The last claim follows from $\log(1+x)\le x$ with $x=v^2/12$.
+\end{proof}
+
+\begin{lemma}\label{lem:sqrt}
+For $0\le x\le1$: $\ \sqrt{1-x}\ \ge\ 1-\dfrac x2-\dfrac{x^2}8-\dfrac{3x^3}8$.
+\end{lemma}
+
+\begin{proof}
+Let $P(x)$ be the right side. If $P(x)\le0$ there is nothing to prove. Otherwise the claim follows from the
+identity $1-x-P(x)^2=x^3(1-x)(9x^2+15x+40)/64\ge0$.
+\end{proof}
+
+\begin{lemma}\label{lem:gauss}
+For $b>0$, $\theta\ge0$ and every $L\ge0$: $\ \displaystyle\sum_{r=0}^{L-1}e^{-b(r-\theta)^2}\le1+\sqrt{\pi/b}$.
+\end{lemma}
+
+\begin{proof}
+Let $G(x)=e^{-b(x-\theta)^2}$ and $j=\lfloor \theta\rfloor$. Since $G$ increases on $(-\infty,\theta]$ and decreases
+on $[\theta,\infty)$, we have $G(r)\le\int_r^{r+1}G$ for $r\le j-1$ and $G(r)\le\int_{r-1}^{r}G$ for $r\ge j+2$. Of the two
+remaining terms, the smaller is at most $\int_j^{j+1}G$ and the larger at most $1$. The intervals used are disjoint,
+and $\int_\R G=\sqrt{\pi/b}$.
+\end{proof}
+
+\section{The lower bound for \texorpdfstring{$\pthree$}{p3}}\label{sec:lower}
+
+\begin{lemma}\label{lem:rec}
+For $n\ge1$: $\ n\,\pthree(n)=\sum_{k=1}^{n}\sigma_3(k)\,\pthree(n-k)$.
+\end{lemma}
+
+\begin{proof}
+For a partition $\lambda$ of $n$ with no part divisible by $3$, let $m_d(\lambda)$ be the multiplicity of the part
+$d$. For $3\nmid d$ and $j\ge1$, removing $j$ copies of $d$ is a bijection from the partitions with $m_d\ge j$ onto
+the $3$-regular partitions of $n-jd$. Hence
+$n\,\pthree(n)=\sum_\lambda\sum_{3\nmid d}d\,m_d(\lambda)=\sum_{3\nmid d}d\sum_{j\ge1}\pthree(n-jd)$, with
+$\pthree$ of a negative number taken as $0$. Grouping the terms by $k=jd$ gives the claim.
+\end{proof}
+
+The formal proof derives Lemma~\ref{lem:rec}, for partitions into parts satisfying an arbitrary predicate, from the
+logarithmic derivative of the generating function.
+
+From now on $n\ge1$, and all sums over $k$ run over $1\le k\le n$. For $\alpha>0$ define the finite sums
+\[
+  W_n(\alpha)=\sum_{k=1}^{n}\sigma_3(k)e^{-\alpha k},\qquad S_{n,j}(\alpha)=\sum_{k=1}^{n}\sigma_3(k)\,k^je^{-\alpha k}.
+\]
+Writing $k=md$ with $3\nmid d$,
+\begin{equation}\label{eq:rearr}
+  \sum_{k=1}^{n}\sigma_3(k)f(k)=\sum_{m=1}^{n}\ \sum_{\substack{1\le d\le n/m\\ 3\nmid d}}d\,f(md)
+\end{equation}
+for every function $f$.
+
+\begin{lemma}\label{lem:W}
+Let $s>0$ and let $1\le M\le n$ be an integer. Then
+\[
+  W_n(s)\ \ge\ \frac2{3s^2}\Bigl(\frac{\pi^2}6-\frac1M\Bigr)-\frac M{12}-M\,\Theta,\qquad
+  \Theta=(n+1)\Bigl(1+\frac1s\Bigr)^2e^{-sn}.
+\]
+\end{lemma}
+
+\begin{proof}
+Fix $m\ge1$, put $u=sm$, $y=e^{-u}$ and $D=\lfloor n/m\rfloor$. Since
+$(1-y)^2\sum_{d=0}^{D}d\,y^d=y-(D+1)y^{D+1}+Dy^{D+2}$, we have
+$\sum_{d\le D}d\,y^d\ge\Lambda_1(u)-(D+1)y^{D+1}/(1-y)^2$. The terms with $3\mid d$ contribute at most
+$3\Lambda_1(3u)\le1/(3u^2)$ by Lemma~\ref{lem:lambda1}. Hence, again by Lemma~\ref{lem:lambda1},
+\[
+  \sum_{\substack{d\le D\\3\nmid d}}d\,y^d\ \ge\ \frac2{3u^2}-\frac1{12}-\frac{(D+1)y^{D+1}}{(1-y)^2}.
+\]
+The last term is at most $\Theta$: indeed $D+1\le n+1$; $m(D+1)>n$, so $y^{D+1}\le e^{-sn}$; and
+$1-e^{-u}\ge u/(1+u)\ge s/(1+s)$ because $u\ge s$. Now use \eqref{eq:rearr} with $f(k)=e^{-sk}$, keep only the
+terms $m\le M$ (the others are nonnegative), and use $\sum_{m\le M}m^{-2}\ge\pi^2/6-\sum_{m>M}\frac1{m(m-1)}
+=\pi^2/6-1/M$.
+\end{proof}
+
+\begin{lemma}\label{lem:M}
+Let $U=16$. For $\alpha>0$,
+\[
+  S_{n,2}(\alpha)\le S_2^+(\alpha):=\frac{\pi^2}{\alpha^4}+\frac{(U/\alpha)(U/\alpha+1)(2U/\alpha+1)}{720},
+  \qquad S_{n,3}(\alpha)\le\frac5{e\alpha}\,S_{n,2}\bigl(\tfrac45\alpha\bigr).
+\]
+\end{lemma}
+
+\begin{proof}
+By \eqref{eq:rearr} with $f(k)=k^2e^{-\alpha k}$, and dropping the condition $3\nmid d$,
+$S_{n,2}(\alpha)\le\sum_{m=1}^{n}m^2\Lambda_3(\alpha m)$. By Lemma~\ref{lem:lambda3}, the term for $m$ is at most
+$6/(\alpha^4m^2)+m^2/120$ if $\alpha m<16$, and at most $6/(\alpha^4m^2)$ otherwise. Summing,
+$S_{n,2}(\alpha)\le\pi^2/\alpha^4+\frac1{120}\sum_{m\le L}m^2$ with $L=\lfloor U/\alpha\rfloor$, and
+$\sum_{m\le L}m^2=L(L+1)(2L+1)/6$. For the second claim, $k^3e^{-\alpha k}=k^2e^{-4\alpha k/5}\cdot ke^{-\alpha k/5}$
+and $\max_{x\ge0}xe^{-\alpha x/5}=5/(e\alpha)$.
+\end{proof}
+
+\begin{lemma}\label{lem:expsqrt}
+Let $s=a/(2\sqrt n)$. For $0\le k\le n$,
+\[
+  e^{a\sqrt{n-k}}\ \ge\ e^{a\sqrt n}\,e^{-sk}\Bigl(1-\frac{sk^2}{4n}-\frac{3sk^3}{4n^2}\Bigr).
+\]
+\end{lemma}
+
+\begin{proof}
+Apply Lemma~\ref{lem:sqrt} with $x=k/n$ and multiply by $a\sqrt n=2sn$:
+$a\sqrt{n-k}\ge a\sqrt n-sk-\varepsilon$ with $\varepsilon=sk^2/(4n)+3sk^3/(4n^2)$. Then use
+$e^{-\varepsilon}\ge1-\varepsilon$.
+\end{proof}
+
+Put
+\[
+  C=\frac{\pi^2}9,\qquad \nu=\frac{283}{100},\qquad s_0=\frac{103}{10000}=\frac a{2\sqrt{10^4}},
+\]
+and, for $s>0$,
+\begin{align*}
+  \Phi(s)={}&\frac{2s}{3\nu}+\frac{s(\nu+s)}{12}
+   +\frac{8!\cdot4^8}{a^{16}}\,(\nu+s)\Bigl(\frac{a^2}4+s^2\Bigr)(1+s)^2s^5
+   +\frac{\pi^2s}{a^2}+\frac{U(U+s)(2U+s)\,s^2}{720\,a^2}\\
+  &+\frac{60}{e\,a^4}\Bigl(\frac{625\,\pi^2s^2}{256}+\frac{\frac54U(\frac54U+s)(\frac52U+s)\,s^3}{720}\Bigr).
+\end{align*}
+Every term of $\Phi$ is a polynomial in $s$ with nonnegative coefficients, so $\Phi$ is increasing on $(0,\infty)$.
+At $s=s_0$ the first two terms sum to $0.0048643\ldots$, the third is $8.96\ldots\cdot10^{-6}$, the fourth and fifth
+sum to $0.0242400\ldots$, and the last is $0.0031630\ldots$; so
+\begin{equation}\label{eq:phi}
+  \Phi(s_0)=0.0322764\ldots\ <\ 0.0357227\ldots=C-\frac{a^2}4 .
+\end{equation}
+In the formal proof each group is bounded by a rational number using $3.141592<\pi<3.141593$ and
+$e>2.7182818283$.
+
+\begin{proposition}\label{prop:step}
+If $n\ge10^4$, then $\ n\,e^{a\sqrt n}\le\sum_{k=1}^{n}\sigma_3(k)\,e^{a\sqrt{n-k}}$.
+\end{proposition}
+
+\begin{proof}
+Let $s=a/(2\sqrt n)$, so $0<s\le s_0$ and $ns^2=a^2/4$. Multiplying Lemma~\ref{lem:expsqrt} by $\sigma_3(k)\ge0$ and
+summing over $k$,
+\[
+  \sum_{k=1}^{n}\sigma_3(k)e^{a\sqrt{n-k}}\ \ge\ e^{a\sqrt n}\,X,\qquad
+  X=W_n(s)-\frac s{4n}S_{n,2}(s)-\frac{3s}{4n^2}S_{n,3}(s).
+\]
+It remains to show $X\ge n$. Let $M=\lceil\nu/s\rceil$. Then $M\ge1$, and $M\le\nu/s+1\le n$ because
+$\nu s+s^2\le a^2/4$. Since $sn=a^2/(4s)$ and $e^{z}\ge z^8/8!$, the quantity $\Theta$ of Lemma~\ref{lem:W}
+satisfies $\Theta\le(n+1)(1+1/s)^2\cdot 8!\,(4s/a^2)^8$. Combine Lemmas~\ref{lem:W} and~\ref{lem:M} (the latter at
+$\alpha=s$ and at $\alpha=4s/5$), multiply by $s^2$, and use $\nu/s\le M\le\nu/s+1$ and $n=a^2/(4s^2)$. Term by term:
+\begin{itemize}
+\item $s^2\cdot\frac2{3s^2}(\frac{\pi^2}6-\frac1M)=C-\frac2{3M}\ge C-\frac{2s}{3\nu}$, and
+  $s^2\cdot\frac M{12}\le\frac{s(\nu+s)}{12}$;
+\item $s^2M\Theta\le s(\nu+s)\cdot\frac{a^2/4+s^2}{s^2}\cdot\frac{(1+s)^2}{s^2}\cdot\frac{8!\,4^8s^8}{a^{16}}$, the third
+  term of $\Phi$;
+\item $s^2\cdot\frac s{4n}S_2^+(s)=\frac{s^5}{a^2}S_2^+(s)$, the fourth and fifth terms;
+\item $s^2\cdot\frac{3s}{4n^2}\cdot\frac5{es}S_2^+(\frac45s)=\frac{60s^6}{ea^4}S_2^+(\frac45s)$, the last term.
+\end{itemize}
+Hence $s^2X\ge C-\Phi(s)\ge C-\Phi(s_0)>a^2/4=s^2n$ by \eqref{eq:phi}, so $X>n$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:lower}]
+By strong induction on $n$. For $n<10^4$ the inequality is a finite computation (Section~\ref{sec:computations}).
+For $n\ge10^4$, Lemma~\ref{lem:rec}, the induction hypothesis and Proposition~\ref{prop:step} give
+\[
+  403\,n\,\pthree(n)=\sum_{k=1}^{n}\sigma_3(k)\cdot403\,\pthree(n-k)\ \ge\ \sum_{k=1}^{n}\sigma_3(k)e^{a\sqrt{n-k}}
+  \ \ge\ n\,e^{a\sqrt n}. \qedhere
+\]
+\end{proof}
+
+\begin{remark}
+Since $403<e^6$, Theorem~\ref{thm:lower} implies $\pthree(n)\ge e^{-6}e^{2.06\sqrt n}$. The step needs $a<2\sqrt C
+=2\pi/3$; the choice $a=2.06$ leaves the margin $C-a^2/4-\Phi(s_0)=0.0034\ldots$ at the threshold $n=10^4$, and the
+base cases hold with margin $\min_{m<10^4}\bigl(\log(403\,\pthree(m))-a\sqrt m\bigr)=0.042\ldots$, attained at
+$m=1896$.
+\end{remark}
+
+\section{The upper bound for \texorpdfstring{$B$}{B}}\label{sec:upper}
+
+Throughout this section $0<t\le1$, $x=e^{-t}$, and
+\[
+  T_r=x^{r^2}\prod_{k=1}^{r}\frac{1+x^k}{1-x^k}=e^{-tr^2}\prod_{k=1}^{r}g(kt)\qquad(r\ge0),
+\]
+with $g$ as in Lemma~\ref{lem:coth}.
+
+\begin{lemma}\label{lem:Bx}
+For every $n\ge0$: $\ B(n)\,x^n\le\sum_{r=0}^{n}T_r$.
+\end{lemma}
+
+\begin{proof}
+By \eqref{eq:G}, $B(n)=\sum_{r^2\le n}b_r(n-r^2)$, where $b_r(m)\ge0$ is the coefficient of $q^m$ in
+$\prod_{k\le r}(1+q^k)/(1-q^k)$. This product is a power series with nonnegative coefficients that converges at
+$q=x$, so $b_r(m)x^m\le\prod_{k\le r}(1+x^k)/(1-x^k)$. Multiply by $x^{r^2}$ and sum over $r$.
+\end{proof}
+
+Only the terms $r\le n$ of \eqref{eq:G} are used; the formal proof bounds the finite partial sums of each product by
+induction.
+
+Let $F(v)=v\log2-v\log v+v+v^3/36$ for $v>0$, and $F(0)=0$. Then $F$ is continuous on $[0,\infty)$ and
+$F'(v)=\log2-\log v+v^2/12$ for $v>0$.
+
+\begin{lemma}\label{lem:prod}
+For $r\ge0$: $\ \prod_{k=1}^{r}g(kt)\le\exp\bigl(F(rt)/t\bigr)$. Hence $T_r\le\exp\bigl(\psi(rt)/t\bigr)$ with
+$\psi(v)=-v^2+F(v)$.
+\end{lemma}
+
+\begin{proof}
+By the mean value theorem there is $\xi\in((k-1)t,kt)$ with $F(kt)-F((k-1)t)=tF'(\xi)$; the open interval matters
+for $k=1$. By Lemma~\ref{lem:coth}, $\log g(kt)\le\log g(\xi)\le F'(\xi)$. Hence
+$\log g(kt)\le(F(kt)-F((k-1)t))/t$, and the sum over $k\le r$ telescopes because $F(0)=0$.
+\end{proof}
+
+\begin{lemma}\label{lem:psi}
+For $0\le v\le2$: $\ \psi(v)\le\psib-\frac56\bigl(v-\frac{61}{100}\bigr)^2$, where $\psib=\frac{4843}{5000}$.
+\end{lemma}
+
+\begin{proof}
+Let $v_0=\frac{381}{625}$. From $\log z\ge1-1/z$ at $z=v/v_0$ we get the tangent-line bound
+$-v\log v\le-v\log v_0-v+v_0$ (also at $v=0$). Hence
+\[
+  \psi(v)\le-v^2+v\log\frac2{v_0}+v_0+\frac{v^3}{36}\le-v^2+\ell v+v_0+\frac{v^3}{36},\qquad\ell=\frac{11881}{10000},
+\]
+since $\log(2/v_0)=\log\frac{1250}{381}=1.1880994\ldots\le\ell$. It remains to show that
+\[
+  P(v)=\psib-\tfrac56\bigl(v-\tfrac{61}{100}\bigr)^2+v^2-\ell v-v_0-\tfrac{v^3}{36}
+\]
+is nonnegative on $[0,2]$. With $v_1=\frac{3031}{5000}$ one checks the identity
+\[
+  P(v)=\frac{(2-v)(v-v_1)^2}{36}+Q(v),\qquad
+  Q(v)=\frac{2323}{30000}v^2-\frac{28161013}{300000000}v+\frac{12825539}{450000000}.
+\]
+The first term is nonnegative for $v\le2$, and $Q$ has positive leading coefficient and negative discriminant
+($-1.618\ldots\cdot10^{-5}$), so $Q>0$.
+\end{proof}
+
+The maximum of $\psi$ is $0.9685459\ldots$, at $v=0.60956\ldots$, so $\psib$ exceeds it by about $5.4\cdot10^{-5}$.
+The formal proof bounds $\log(1250/381)$ through the Taylor polynomial of $e^{\ell}$ of degree $12$, and lets the
+\lean{nlinarith} tactic find the certificate for $P\ge0$ from the products $(2-v)(v-v_1)^2$ and $(v-v_1)^2$.
+
+\begin{proof}[Proof of Theorem~\ref{thm:upper}]
+Let $E=e^{\psib/t}$ and $R=\lceil1/t\rceil$, so that $1\le Rt\le1+t\le2$.
+
+\emph{Terms $r<R$.} Here $rt\le2$, so Lemmas~\ref{lem:prod} and~\ref{lem:psi} give
+$T_r\le E\exp\bigl(-\frac{5t}6(r-\frac{61}{100t})^2\bigr)$, and by Lemma~\ref{lem:gauss} with $b=5t/6$,
+\[
+  \sum_{r<R}T_r\le E\Bigl(1+\sqrt{\tfrac{6\pi}{5t}}\Bigr).
+\]
+
+\emph{Terms $r\ge R$.} For $rt\ge1$,
+\[
+  \frac{T_{r+1}}{T_r}=e^{-t(2r+1)}g\bigl(t(r+1)\bigr)\le e^{-2}g(1)=e^{-2}\coth\tfrac12=0.29285\ldots\le\frac{293}{1000},
+\]
+because $g$ is decreasing. Also $T_R\le E$ by Lemmas~\ref{lem:prod} and~\ref{lem:psi}, since $Rt\le2$. So
+$\sum_{r\ge R}T_r\le E/(1-0.293)=\frac{1000}{707}E$.
+
+Adding, $\sum_{r\ge0}T_r\le E(\beta+\sqrt{6\pi/(5t)})$ with $\beta=1+\frac{1000}{707}=\frac{1707}{707}$, and
+Lemma~\ref{lem:Bx} gives $B(n)\le e^{nt}\sum_rT_r$.
+\end{proof}
+
+\begin{remark}\label{rem:sharp}
+Let $h(v)=\log g(v)$ and $\varphi^*=\max_{v>0}\bigl(-v^2+\int_0^vh\bigr)=0.9684656\ldots$. Replacing $F$ by
+$\int_0^vh$ in Lemma~\ref{lem:prod} gives the exponent $2\sqrt{\varphi^*}=1.9682130\ldots$. The maximum is at the
+point $v^*$ where $h(v^*)=2v^*$, that is, where $r=e^{-v^*}=0.5436890\ldots$ is the real root of $r^2(1+r)=1-r$, the
+same equation as in Kotesovec's formula; and since $\int_v^\infty h=\Li(r)-\Li(-r)$ with $r=e^{-v}$,
+\[
+  \varphi^*=\frac{\pi^2}4-\log^2r+\Li(-r)-\Li(r).
+\]
+This is Kotesovec's constant. Let $\chi(x)=\frac12\bigl(\Li(x)-\Li(-x)\bigr)$. Landen's identity
+\[
+  \chi(x)+\chi\Bigl(\frac{1-x}{1+x}\Bigr)=\frac{\pi^2}8+\frac12\log x\,\log\frac{1+x}{1-x}\qquad(0<x<1)
+\]
+holds because both sides have the same derivative on $(0,1)$ and the same limit as $x\to1$. At $x=r$ we have
+$(1-r)/(1+r)=r^2$, and the identity turns the formula above into
+\[
+  \varphi^*=\log^2r+\Li(r^2)-\Li(-r^2),
+\]
+which is $(\log K)^2/4$ in the closed form for $K$ recorded in A066447 \cite{oeisB}; numerically
+$K=e^{2\sqrt{\varphi^*}}=7.1578741786143524880\ldots$ (A376841 \cite{oeisK}). Kotesovec's asymptotic formula for
+$B(n)$ itself is stated there without proof. Our exponent $2\sqrt{\psib}=1.9683495\ldots$ is larger than $\log K$ by $1.4\cdot10^{-4}$, so the simple
+bound of Lemma~\ref{lem:coth} for $\log g$ costs almost nothing. Nothing in this remark is used in the proof.
+\end{remark}
+
+\section{Proof of Theorem~\ref{thm:main}}\label{sec:proof}
+
+For $n<10^4$ the theorem is a finite computation (Section~\ref{sec:computations}). Let $n\ge10^4$ and $Y=\sqrt n\ge100$.
+
+\emph{Upper bound.} Apply Theorem~\ref{thm:upper} with $t=\frac{123}{125}\,Y^{-1}\le1$. Then
+$nt+\psib/t=\kappa\,Y$ with
+\[
+  \kappa=\frac{123}{125}+\frac{4843}{5000}\cdot\frac{125}{123}=\frac{242107}{123000}=1.96834\ldots,
+\]
+and $\sqrt{6\pi/(5t)}=\sqrt{50\pi Y/41}\le1.958\sqrt Y\le1.958\,(5+Y/20)$, using $\sqrt{50\pi/41}=1.95734\ldots$ and
+$\sqrt Y\le5+Y/20$. Hence
+\[
+  B(n)\le e^{\kappa Y}\bigl(\beta+1.958\,(5+Y/20)\bigr).
+\]
+
+\emph{Lower bound.} Let $\gamma=a-\kappa=\frac{11273}{123000}=0.09165\ldots$. Since $e^{100\gamma}=9557.1\ldots\ge9400$
+and $e^z\ge1+z$,
+\[
+  e^{\gamma Y}=e^{100\gamma}e^{\gamma(Y-100)}\ge9400\bigl(1+\gamma(Y-100)\bigr).
+\]
+
+\emph{Comparison.} The two linear functions of $Y$
+\[
+  403\bigl(\beta+1.958\,(5+Y/20)\bigr)\qquad\text{and}\qquad 9400\bigl(1+\gamma(Y-100)\bigr)
+\]
+take the values $8863.7\ldots$ and $9400$ at $Y=100$, and have slopes $39.45\ldots$ and $861.5\ldots$, so the
+first is smaller than the second for all $Y\ge100$. By Theorem~\ref{thm:lower},
+\[
+  403\,\pthree(n)\ge e^{aY}=e^{\kappa Y}e^{\gamma Y}\ge e^{\kappa Y}\cdot9400\bigl(1+\gamma(Y-100)\bigr)
+  >403\,e^{\kappa Y}\bigl(\beta+1.958\,(5+Y/20)\bigr)\ge403\,B(n).
+\]
+Hence $\pthree(n)>B(n)$ for every $n\ge10^4$. \qed
+
+The weaker bound of Corollary~\ref{cor:upper}, quoted in the abstract, also suffices for $n\ge10^4$: with
+$Y=\sqrt n\ge100$ it needs $e^{(a-1.9684)Y}>403\,(2.42+1.96\sqrt Y)$. At $Y=100$ the two sides are $9509.0\ldots$
+and $8874.0\ldots$, and for $Y\ge100$ the logarithmic derivative of the left side, $a-1.9684=0.0916$, exceeds that
+of the right side, which is at most $0.98/\bigl(\sqrt Y(2.42+1.96\sqrt Y)\bigr)<0.005$.
+
+\section{The computations below \texorpdfstring{$10^4$}{10\^{}4}}\label{sec:computations}
+
+Two finite statements are used:
+\begin{enumerate}
+\item[(C1)] $\pthree(n)=B(n)$ for $n\le3$, and $\pthree(n)>B(n)$ for $4\le n<10^4$;
+\item[(C2)] $e^{a\sqrt m}\le403\,\pthree(m)$ for $0\le m<10^4$.
+\end{enumerate}
+Both are checked twice, by the Lean kernel and by independent Python programs.
+
+\paragraph{In the Lean kernel.} Let $\pthree^{\le1000}(m)$ count the partitions of $m$ into parts at most $1000$ and
+not divisible by $3$. Then $\pthree^{\le1000}(m)\le\pthree(m)$, with equality for $m\le1000$. The kernel verifies
+the inequalities of (C1), and (C2), with $\pthree^{\le1000}$ in place of $\pthree$, which implies them as stated;
+the restriction removes most of the work and memory. The equalities for $n\le3$ are checked separately, by a kernel
+computation in the repository's test file. The truncated power series for $\pthree^{\le1000}$ and for the right side of
+\eqref{eq:G} are evaluated by packing all coefficients into one big natural number per series (Kronecker
+substitution), since the Lean kernel computes with natural-number literals as big integers; multiplying by $q^e$ and
+truncating is then a shift, and each step checks that no coefficient overflows its slot. The correctness of these
+evaluators is proved, so the computation is a proof, by the tactic \lean{decide +kernel}, and not a trusted
+external computation. For (C2) the kernel bounds $e^{a\sqrt m}$ above by a rational number: an integer
+$r\ge103\cdot1024\sqrt m$ (checked by squaring), a Taylor bound for $e^{r/13107200}$, and eight squarings in fixed
+point with $64$ fractional bits, each rounded up. The kernel checks these computations in about half a minute: on
+a desktop computer (AMD Ryzen Threadripper 2990WX, Windows~11), the kernel's type checking of the file takes
+$29$ seconds, and processing the whole file, including loading its imports, takes about a minute.
+
+\paragraph{Independently.} A Python program (\lean{scripts/exact\_check.py} in \cite{code}) using exact big-integer
+arithmetic (python-flint) computes $\pthree(n)$ from the product $(q^3;q^3)_\infty/(q;q)_\infty$ and $B(n)$ from
+\eqref{eq:G} for all $n\le10^5$, and recomputes both sequences modulo the prime $2147483629$ by different
+algorithms. The two computations agree, both sequences agree with the OEIS b-files (A000726 for $n\le5000$, A066447
+and A350636 for $n\le10^4$), and $\pthree(n)>B(n)$ for all $4\le n\le10^5$. The script \lean{check\_numbers.py}
+\cite{code} uses its output to confirm (C1) and (C2), with the margin stated after the proof of
+Theorem~\ref{thm:lower}, and that both still hold with $\pthree^{\le1000}$.
+
+\section{The formalization}\label{sec:lean}
+
+The formalization is part of the repository \lean{cslib-frontier} \cite{repo}, at commit \lean{4a1e770f76}, and
+uses Lean \lean{v4.37.0-rc2} with the Mathlib revision pinned there. It consists of about 3,400 lines (3,393 in the
+eleven files of the directories \lean{CslibFrontier/Foundations/Combinatorics/Partition} and
+\lean{CslibFrontier/Foundations/Combinatorics/Young} at that commit), plus a short file on bitwise arithmetic
+outside them. The main declarations are:
+\begin{itemize}
+\item \lean{Nat.Partition.AndrewsConjecture}, the statement: for all $n$,
+  $\#(\lean{basisPartitions}\ n)\le\#(\lean{restricted}\ n\ (\neg\,3\mid\cdot))$, and strictly if $3<n$. Here
+  \lean{Nat.Partition.restricted} is Mathlib's set of partitions of $n$ into parts satisfying a predicate, and
+  \lean{basisPartitions} is defined by Definition~\ref{def:basis} through the successive ranks of the Young
+  diagram;
+\item \lean{Nat.Partition.andrewsConjecture}, its proof (Theorem~\ref{thm:main});
+\item \lean{Nat.Partition.hasSum\_basisPartitions} and \lean{Nat.Partition.existsUnique\_isBasis}
+  (Proposition~\ref{prop:G});
+\item \lean{Nat.Partition.mul\_card\_restricted} (Lemma~\ref{lem:rec});
+\item \lean{Nat.Partition.exp\_le\_card\_restricted} (Theorem~\ref{thm:lower});
+\item \lean{Nat.Partition.card\_basisPartitions\_le} (Theorem~\ref{thm:upper});
+\item \lean{Nat.Partition.andrews\_of\_lt\_ten\_thousand} (the inequalities of (C1); the equalities for $n\le3$ are
+  checked by the kernel in the repository's test file);
+\item \lean{Nat.Partition.exp\_le\_card\_restricted\_of\_lt\_ten\_thousand} (the computation (C2)).
+\end{itemize}
+The command \lean{\#print axioms Nat.Partition.andrewsConjecture} reports only \lean{propext},
+\lean{Classical.choice} and \lean{Quot.sound}; in particular the computation does not use \lean{native\_decide}. The
+work entered the repository through three reviewed pull requests (\#11355, \#12778 and \#11356), the last merged on
+8~December~2026. To check the proof, build the module
+\lean{CslibFrontier.Foundations.Combinatorics.Partition.Andrews} at that commit.
+
+\section{Remarks and questions}\label{sec:remarks}
+
+\paragraph{A combinatorial proof.} Our proof is analytic, apart from the finite computation. Andrews' identities
+$L_1=p_4$, $L_2=B$, $L_3=p_2$ now have bijective proofs \cite{fu}, and the inequalities $p_4\ge B\ge p_2$ come from
+the inclusions $L_1\supseteq L_2\supseteq L_3$. It would be natural to have an injection from basis partitions of
+$n$ into $3$-regular partitions of $n$, perhaps through a family of two-color partitions between $L_1$ and $L_2$.
+
+\paragraph{Thresholds.} The constants leave little room. Even with the best choice of $t$ in
+Theorem~\ref{thm:upper}, the bounds of Theorems~\ref{thm:lower} and~\ref{thm:upper} first imply
+$\pthree(n)>B(n)$ at $n=9826$ (computed numerically); at $n=10^4$ the two bounds give
+$\log\pthree(n)-\log B(n)\ge0.076$. The induction step of Proposition~\ref{prop:step} is similarly tight at $n=10^4$, with margin
+$C-a^2/4-\Phi(s_0)=0.0034\ldots$. A smaller threshold would need sharper bounds; since the exact computation up to
+$10^4$ is cheap, we did not pursue this.
+
+\section*{Acknowledgments}
+The author used the AI system Claude (Anthropic) throughout this work; \S\ref{sec:status} describes the
+extent of its use. The author thanks the maintainers and reviewers of the \lean{cslib-frontier} repository.
+
+\section*{Funding}
+This work received no funding.
+
+\section*{Data availability}
+The Lean formalization is in the public repository \cite{repo}. The Python programs for Section~\ref{sec:computations},
+their outputs, the script \lean{check\_numbers.py}, which recomputes every constant quoted in this paper, and the
+review records are in the repository \cite{code}.
+
+\begin{thebibliography}{99}
+
+\bibitem{alladi} K.~Alladi, \emph{Basis partitions and their signature}, SIGMA Symmetry Integrability Geom.
+Methods Appl. \textbf{21} (2025), Paper No.~104.
+
+\bibitem{andrewsbook} G.~E. Andrews, \emph{The Theory of Partitions}, Encyclopedia of Mathematics and its
+Applications~2, Addison--Wesley, Reading, MA, 1976.
+
+\bibitem{andrews2015} G.~E. Andrews, \emph{Basis partition polynomials, overpartitions and the Rogers--Ramanujan
+identities}, J. Approx. Theory \textbf{197} (2015), 62--68.
+
+\bibitem{andrews2021} G.~E. Andrews, \emph{Partition identities for two-color partitions}, Hardy--Ramanujan J.
+\textbf{44} (2021), 74--80, doi:10.46298/hrj.2022.8929.
+
+\bibitem{fu} S.~Fu, \emph{Combinatorial proofs and refinements of three partition theorems of Andrews}, Ramanujan J.
+\textbf{60} (2023), no.~3, 847--860, doi:10.1007/s11139-022-00607-y.
+
+\bibitem{guyu} N.~S.~S. Gu and K.~Yu, \emph{Linked partition ideals and two-color partitions}, Ramanujan J.
+\textbf{67} (2025), no.~3, Paper No.~65, doi:10.1007/s11139-025-01094-7.
+
+\bibitem{gupta} H.~Gupta, \emph{The rank-vector of a partition}, Fibonacci Quart. \textbf{16} (1978), 548--552.
+
+\bibitem{lean4} L.~de~Moura and S.~Ullrich, \emph{The Lean~4 theorem prover and programming language}, in:
+Automated Deduction -- CADE~28, Lecture Notes in Comput. Sci. \textbf{12699}, Springer, 2021, 625--635.
+
+\bibitem{mathlib} The mathlib Community, \emph{The Lean mathematical library}, in: Proceedings of the 9th ACM SIGPLAN
+International Conference on Certified Programs and Proofs (CPP 2020), ACM, 2020, 367--381.
+
+\bibitem{nsw} J.~M. Nolan, C.~D. Savage and H.~S. Wilf, \emph{Basis partitions}, Discrete Math. \textbf{179} (1998),
+277--283, doi:10.1016/S0012-365X(97)00101-5.
+
+\bibitem{oeisP3} OEIS Foundation Inc., \emph{The On-Line Encyclopedia of Integer Sequences}, entry A000726,
+\url{https://oeis.org/A000726}.
+
+\bibitem{oeisB} OEIS Foundation Inc., \emph{The On-Line Encyclopedia of Integer Sequences}, entry A066447,
+\url{https://oeis.org/A066447}.
+
+\bibitem{oeisDiff} OEIS Foundation Inc., \emph{The On-Line Encyclopedia of Integer Sequences}, entry A350636,
+\url{https://oeis.org/A350636}.
+
+\bibitem{oeisK} OEIS Foundation Inc., \emph{The On-Line Encyclopedia of Integer Sequences}, entry A376841,
+\url{https://oeis.org/A376841}.
+
+\bibitem{repo} The cslib-frontier contributors, \emph{cslib-frontier}, a Lean library (software),
+\url{https://github.com/cslib-community/cslib-frontier}, commit \lean{4a1e770f767dc208162684ccb9375c5e28bd4cd7}
+(8 December 2026).
+
+\bibitem{code} J.~Zhang, Programs and data for ``A proof of Andrews' conjecture on basis partitions and partitions
+with no part divisible by 3'', GitHub repository \url{https://github.com/jiahaozhang2025/andrews-basis-partitions};
+version 1.0 archived on Zenodo, \href{https://doi.org/10.5281/zenodo.25770282}{doi:10.5281/zenodo.25770282}.
+
+\end{thebibliography}
+
+\end{document}

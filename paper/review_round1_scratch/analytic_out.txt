@@ -1,0 +1,62 @@
+L3.1 (2j)!>=2*12^(j-1) j=1..40: True
+(1-y)^2/y - 2c: 0
+(1+4y+y^2)/y - (2c+6): 0
+Lambda3 closed form check: 0
+sum d^3 y^d series: 0
+L3.2 RHS coeff k=2..5: [Fraction(3, 1), Fraction(2, 1), Fraction(2, 3), Fraction(16, 105)]  LHS: [Fraction(3, 1), Fraction(2, 1), Fraction(2, 3), Fraction(4, 45)]
+L3.2 all coeffs nonneg k<200: True
+sinh^4 coeffs match c_j: True
+LHS coeffs match l_k: True
+Lambda3=(cosh2v+2)/(8 sinh^4 v) numeric: ['1.1368683772161603e-13', '1.1102230246251565e-16', '8.673617379884035e-19']
+L3.2 part1 grid min slack: 1.98411e-7
+L3.2 part2 grid min slack (u>=16): 3.18134e-7
+16^4 vs 8!: 65536 40320
+L3.1 grid min slacks: 4.16665e-7 0.0025025
+L3.3 coefficient identity: 0
+L3.3 series coeffs: [0, 0, 1/45, 1/630, 1/22680, 1/1496880, 1/155675520]
+L3.3 check vs formula: True
+L3.3 grid g<=2/v+v/6 min slack: 2.77777e-9
+L3.4 identity: 0
+L3.4 grid min slack: 0.0
+L3.5 random test min slack: 0.5669632565781262
+s0 = a/(2*100): True
+Phi terms at s0: ['0.004864308148', '8.959707836e-6', '0.02424006966', '0.003163087824']  Phi: 0.03227642534
+C - a^2/4: 0.03572271123  margin: 0.00344629
+Lean bounds: t1<=0.0048644 True  t3<=1e-5 True  t45<=0.024241 True  t6<=0.0031632 True
+0.0048644+0.00001+0.024241+0.0031632 = 161393/5000000
+pi^2/9 with pi>3.141592 minus 0.0322786 minus a^2/4: 0.0034436549
+bullets residuals (should be 0): 0 0 0 0
+(5/4)U, (5/2)U: 20 40
+M<=n: mu s0 + s0^2 <= a^2/4: True
+403 < e^6: True 403.42879
+2 sqrt(C) = 2pi/3: 2.094395102  a < : True
+max psi: 0.968545902942 at 0.6095624556  psibar - max: 5.40971e-5
+381/625 = 0.6096
+log(1250/381) = 1.18809945517  ell - log: 5.4483e-7
+sum_{i<11} ell^i/i! >= 1250/381 ? True 1.6025254269475696e-06
+sum_{i<12} ell^i/i! >= 1250/381 ? True 1.7693374066953796e-06
+sum_{i<13} ell^i/i! >= 1250/381 ? True 1.7858531827902442e-06
+sum_{i<14} ell^i/i! >= 1250/381 ? True 1.7873625976808832e-06
+L5.3 identity residual: 0
+Q disc: -4370208201493/270000000000000000 -1.6185956301825927e-05  min Q: 5.225771513719089e-05
+c1 = 6062/10000: True
+psi bound grid min slack on (0,2]: 5.37962e-5
+  slack at v= 2.0 1.13629
+  slack at v= 2.2 1.41575
+  slack at v= 2.5 1.86568
+  slack at v= 3.0 2.67491
+e^-2 coth(1/2): 0.2928592482  g(1): 2.163953414
+beta: 1707/707 2.4144271570014144
+2 sqrt(psibar): 1.96834956245
+phi* = 0.968465637254697 at v*= 0.609377863436  2sqrt(phi*) = 1.96821303446014
+log(7.1578741) = 1.96821302348 ; exp(2sqrt(phi*)) = 7.15787417861435
+2sqrt(psibar) - 2sqrt(phi*): 0.000136528
+2pi/3 - 2sqrt(phi*): 0.12618207
+c = 242107/123000 1.968349593495935  gamma = 11273/123000 0.09165040650406504
+e^(100 gamma) = 9557.109917
+sqrt(50pi/41) = 1.957347837 ; 6*125/(5*123) = 50/41
+403(beta+1.958*10) = 8863.75414427157  slope1 = 39.4537  slope2 = 861.5138211382114
+abstract: 2.42>=beta True  1.96>=sqrt(50pi/41) True  1.9684>=c True
+abstract consistency at y=100: e^{(2.06-1.9684)*100} = 9509.0571  vs 403(2.42+19.6) = 8874.060000000001
+51200*256 = 13107200  103^2 = 10609  1024^2 = 1048576  103*1024*100 = 10547200
+isprime(2147483629): True  prevprime(2^31): 2147483647

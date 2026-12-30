@@ -1,0 +1,64 @@
+2pi/3: 2.09439510239
+beta=1707/707: 2.414427157
+1+1000/707 == 1707/707: True
+kappa exact: 242107/123000
+kappa: 1.9683495935
+2 sqrt(psibar): 1.96834956245
+sqrt(6pi*125/(5*123)) = sqrt(50pi/41): 1.95734783653  1.95734783653
+gamma exact: 11273/123000
+gamma: 0.0916504065041
+e^(100 gamma): 9557.10991703
+100*gamma = 9 + ?: 203/1230
+403(beta+1.958*10): 8863.754144
+slope 403*1.958/20: 39.4537
+slope 9400 gamma: 861.5138211
+s0 = a/(2*100): True
+Phi terms 1+2, 3, 4+5, 6: ['0.004864308148', '8.959707836e-6', '0.02424006966', '0.003163087824']
+Phi(s0): 0.03227642534
+C - a^2/4: 0.03572271123
+margin C - a^2/4 - Phi(s0): 0.003446285894
+nu*s0 + s0^2 <= a^2/4: True
+Lean group bounds sum (0.0048644+0.00001+0.024241+0.0031632): 161393/5000000
+C lower bound with pi>3.141592, minus a^2/4: 0.03572225494
+v0: 0.6096
+log(1250/381): 1.18809945517
+2/v0 == 1250/381: True
+argmax psi: 0.6095624556
+max psi: 0.968545902942
+psibar - max psi: 5.40971e-5
+min over [0,2] of RHS-LHS of Lemma psi (grid 1/4000): ('5.38011e-5', '0.60925')
+P - [(2-v)(v-v1)^2/36 + Q] == 0: True
+disc Q: -0.00001618595630
+min of P on [0,2]: 0.000052260667
+log(1250/381) <= ell: True
+e^-2 coth(1/2): 0.2928592482
+coth(1/2) == g(1): -5.3455e-51
+r: 0.543689012692
+h(v*) - 2v*: 0.0
+phi* by quadrature: 0.96846563725469730585057
+phi* closed form: 0.96846563725469730585057
+2 sqrt(phi*): 1.96821303446
+e^(2 sqrt(phi*)): 7.15787417861435248802050164999
+Kotesovec closed form exp(2 sqrt(log^2 r - Li2(-r^2) + Li2(r^2))): 7.15787417861435248802050164999
+difference of the two closed forms (50 digits): 2.1382e-50
+log K: 1.96821303446
+2 sqrt(psibar) - log K: 0.000136528
+2pi/3 - log K: 0.126182
+phi(v*±0.01) < phi*: [True, True]
+Sec5-form gap at n=1e5: 19.21848
+Sec5-form gap at n=1e4: 0.075314978
+Corollary-form gap at n=1e5: 19.349223
+Corollary-form gap at n=1e4: 0.069112307
+d/dY Sec5 gap >0 at Y=100: True
+best-t gap at n=1e4: 0.07619686
+first n with best-t gap > 0 (bisection): (9826, '2.04668e-5', '-0.000419175')
+gap at t=123/(125 sqrt n), n=1e4 (exact Thm upper, no 1.958 rounding): 0.075611535
+Lemma lambda3 coefficients (k, left, right, right>=left): [(2, '3', '3', True), (3, '2', '2', True), (4, '2/3', '2/3', True), (5, '4/45', '16/105', True), (6, '2/315', '5/189', True), (7, '4/14175', '554/155925', True), (8, '4/467775', '15689/42567525', True), (9, '8/42567525', '758/25540515', True), (10, '2/638512875', '20407/10854718875', True), (11, '4/97692469875', '1238414/12993098493375', True)]
+sinh^4 expansion check: True
+Lemma coth coefficient identity: True
+Lemma sqrt identity: True
+(2j)! >= 2*12^(j-1), j=1..10: True
+16^4 > 8!: True
+4^(k-2) >= 124 iff k>=6: [(3, False), (4, False), (5, False), (6, True), (7, True)]
+403 < e^6: True
+13107200 == 50*2^18 == 50*256*1024: (True, True)

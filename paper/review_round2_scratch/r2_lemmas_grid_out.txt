@@ -1,0 +1,7 @@
+Lemma 3.2 min slack on grid: 4.1667e-11
+Lemma 3.3 min slack (first part): 1.9841e-11; (u>=16): 7.2136e-8
+Lemma 3.4 min slack: 4.8611e-19
+Lemma 3.5 min slack on [0,1]: 0.0
+Landen identity max residual on x=0.05..0.95: 2.2959e-41
+(1-r)/(1+r) - r^2 at the root: 0.0
+phi*(paper) - phi*(Kotesovec): -2.2959e-41

@@ -1,0 +1,12 @@
+n=10000: s^2 X = 1.078783, s^2 n = 1.060900 (=a^2/4), C - Phi-type lower bound checks: W=10336.6 >= 10291: True; M2=5.84601e+08 <= 8.87324e+08: True; M3=2.2703e+11 <= 3.85956e+11: True; X/n = 1.016856
+   step inequality: log(sum sigma3 e^(a sqrt(n-k))) - log(n e^(a sqrt n)) = 0.018511
+n=20000: s^2 X = 1.084395, s^2 n = 1.060900 (=a^2/4), C - Phi-type lower bound checks: W=20673.4 >= 20608.7: True; M2=2.3384e+09 <= 3.53708e+09: True; M3=1.28427e+12 <= 2.17727e+12: True; X/n = 1.022147
+   step inequality: log(sum sigma3 e^(a sqrt(n-k))) - log(n e^(a sqrt n)) = 0.022798
+n=100000: s^2 X = 1.091386, s^2 n = 1.060900 (=a^2/4), C - Phi-type lower bound checks: W=103367 >= 103222: True; M2=5.84601e+10 <= 8.80195e+10: True; M3=7.1793e+13 <= 1.21264e+14: True; X/n = 1.028736
+   step inequality: log(sum sigma3 e^(a sqrt(n-k))) - log(n e^(a sqrt n)) = 0.028508
+Thm lower: min over n<=1e5 of log(403 p3(n)) - a sqrt n = (0.04205607726710525, 1896)
+Corollary: min over n<=1e5 of log(bound) - log B(n) = (0.883767540168595, 0)
+Thm upper: min of log(bound) - log B(n) over a grid of (n,t) = (3.44016638809042, 1, 1.0)
+Thm upper at n=1e5, t=123/(125*sqrt n): log(bound/B) = 13.9386
+Lemma Gauss random violations: 0
+Lemma prod violations on grid: 0
